@@ -50,6 +50,7 @@ func main() {
 	var productHandler *handlers.ProductHandler
 	var stockHandler *handlers.StockHandler
 	var dashboardHandler *handlers.DashboardHandler
+	var recHandler *handlers.ReconciliationHandler
 	var authMiddleware func(http.Handler) http.Handler
 
 	db, err := database.Connect(ctx, cfg.DatabaseURL)
@@ -70,18 +71,21 @@ func main() {
 		productRepo := repository.NewProductRepository(db.Pool)
 		txRepo := repository.NewTransactionRepository(db.Pool)
 		dashRepo := repository.NewDashboardRepository(db.Pool)
+		recRepo := repository.NewReconciliationRepository(db.Pool)
 
 		// Services
 		authService := services.NewAuthService(userRepo, cfg.JWTSecret)
 		productService := services.NewProductService(productRepo)
 		stockService := services.NewStockService(txRepo)
 		dashService := services.NewDashboardService(dashRepo)
+		recService := services.NewReconciliationService(recRepo, productRepo)
 
 		// Handlers
 		authHandler = handlers.NewAuthHandler(authService)
 		productHandler = handlers.NewProductHandler(productService)
 		stockHandler = handlers.NewStockHandler(stockService)
 		dashboardHandler = handlers.NewDashboardHandler(dashService)
+		recHandler = handlers.NewReconciliationHandler(recService)
 		authMiddleware = middleware.AuthMiddleware(authService)
 	}
 
@@ -201,6 +205,23 @@ func main() {
 		authMiddleware(http.HandlerFunc(stockHandler.StockOut)).ServeHTTP(w, r)
 	})
 
+	// Stock Reconciliation Endpoints (Protected by JWT)
+	mux.HandleFunc("/api/stock/reconcile", func(w http.ResponseWriter, r *http.Request) {
+		if recHandler == nil || authMiddleware == nil {
+			http.Error(w, `{"error":"Database not available"}`, http.StatusServiceUnavailable)
+			return
+		}
+		authMiddleware(http.HandlerFunc(recHandler.Reconcile)).ServeHTTP(w, r)
+	})
+
+	mux.HandleFunc("/api/stock/reconciliations", func(w http.ResponseWriter, r *http.Request) {
+		if recHandler == nil || authMiddleware == nil {
+			http.Error(w, `{"error":"Database not available"}`, http.StatusServiceUnavailable)
+			return
+		}
+		authMiddleware(http.HandlerFunc(recHandler.ListReconciliations)).ServeHTTP(w, r)
+	})
+
 	// Transaction History Endpoints (Protected by JWT)
 	mux.HandleFunc("/api/transactions", func(w http.ResponseWriter, r *http.Request) {
 		if stockHandler == nil || authMiddleware == nil {
@@ -231,12 +252,21 @@ func main() {
 		authMiddleware(http.HandlerFunc(dashboardHandler.GetOverview)).ServeHTTP(w, r)
 	})
 
+	// Excel Stock Report Download (Protected by JWT)
+	mux.HandleFunc("/api/reports/export", func(w http.ResponseWriter, r *http.Request) {
+		if recHandler == nil || authMiddleware == nil {
+			http.Error(w, `{"error":"Database not available"}`, http.StatusServiceUnavailable)
+			return
+		}
+		authMiddleware(http.HandlerFunc(recHandler.ExportStockExcel)).ServeHTTP(w, r)
+	})
+
 	// 4. Configure HTTP Server with CORS
 	server := &http.Server{
 		Addr:         ":" + cfg.Port,
 		Handler:      middleware.CORSMiddleware(mux),
-		ReadTimeout:  15 * time.Second,
-		WriteTimeout: 15 * time.Second,
+		ReadTimeout:  30 * time.Second,
+		WriteTimeout: 30 * time.Second,
 		IdleTimeout:  60 * time.Second,
 	}
 
