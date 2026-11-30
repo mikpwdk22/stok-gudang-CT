@@ -49,6 +49,7 @@ func main() {
 	var authHandler *handlers.AuthHandler
 	var productHandler *handlers.ProductHandler
 	var stockHandler *handlers.StockHandler
+	var dashboardHandler *handlers.DashboardHandler
 	var authMiddleware func(http.Handler) http.Handler
 
 	db, err := database.Connect(ctx, cfg.DatabaseURL)
@@ -68,16 +69,19 @@ func main() {
 		userRepo := repository.NewUserRepository(db.Pool)
 		productRepo := repository.NewProductRepository(db.Pool)
 		txRepo := repository.NewTransactionRepository(db.Pool)
+		dashRepo := repository.NewDashboardRepository(db.Pool)
 
 		// Services
 		authService := services.NewAuthService(userRepo, cfg.JWTSecret)
 		productService := services.NewProductService(productRepo)
 		stockService := services.NewStockService(txRepo)
+		dashService := services.NewDashboardService(dashRepo)
 
 		// Handlers
 		authHandler = handlers.NewAuthHandler(authService)
 		productHandler = handlers.NewProductHandler(productService)
 		stockHandler = handlers.NewStockHandler(stockService)
+		dashboardHandler = handlers.NewDashboardHandler(dashService)
 		authMiddleware = middleware.AuthMiddleware(authService)
 	}
 
@@ -216,6 +220,15 @@ func main() {
 			return
 		}
 		authMiddleware(http.HandlerFunc(stockHandler.GetTransactionByID)).ServeHTTP(w, r)
+	})
+
+	// Dashboard Overview Endpoint (Protected by JWT)
+	mux.HandleFunc("/api/dashboard", func(w http.ResponseWriter, r *http.Request) {
+		if dashboardHandler == nil || authMiddleware == nil {
+			http.Error(w, `{"error":"Database not available"}`, http.StatusServiceUnavailable)
+			return
+		}
+		authMiddleware(http.HandlerFunc(dashboardHandler.GetOverview)).ServeHTTP(w, r)
 	})
 
 	// 4. Configure HTTP Server with CORS
