@@ -6,7 +6,9 @@ import "time"
 type Product struct {
 	ID             int       `json:"id"`
 	Name           string    `json:"name"`
+	BrandID        *int      `json:"brand_id"`
 	Brand          *string   `json:"brand"`
+	UnitID         *int      `json:"unit_id"`
 	StockUnit      *string   `json:"stock_unit"`
 	Price1         *float64  `json:"price_1"`
 	Price2         *float64  `json:"price_2"`

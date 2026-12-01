@@ -407,7 +407,7 @@ func main() {
 
 	insertProductSQL := `
 		INSERT INTO products (
-			name, brand, stock_unit,
+			name, brand_id, unit_id,
 			price_1, price_2, price_cash,
 			raw_price_1, raw_price_2, raw_price_cash,
 			pricing_basis, current_stock, is_stock_counted,
@@ -415,7 +415,7 @@ func main() {
 		) VALUES (
 			$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14
 		)
-		ON CONFLICT (name, COALESCE(brand, '')) DO UPDATE SET
+		ON CONFLICT (name, COALESCE(brand_id, 0)) DO UPDATE SET
 			price_1 = EXCLUDED.price_1,
 			price_2 = EXCLUDED.price_2,
 			price_cash = EXCLUDED.price_cash,
@@ -430,11 +430,35 @@ func main() {
 	productMap := make(map[string]int)
 
 	for _, p := range allProducts {
+		var brandID *int
+		if p.Brand != nil && strings.TrimSpace(*p.Brand) != "" {
+			var bid int
+			if err := tx.QueryRow(ctx, `
+				INSERT INTO brands (name) VALUES ($1)
+				ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name
+				RETURNING id
+			`, strings.TrimSpace(*p.Brand)).Scan(&bid); err == nil {
+				brandID = &bid
+			}
+		}
+
+		var unitID *int
+		if p.StockUnit != nil && strings.TrimSpace(*p.StockUnit) != "" {
+			var uid int
+			if err := tx.QueryRow(ctx, `
+				INSERT INTO units (name) VALUES ($1)
+				ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name
+				RETURNING id
+			`, strings.TrimSpace(*p.StockUnit)).Scan(&uid); err == nil {
+				unitID = &uid
+			}
+		}
+
 		var productID int
 		var isInserted bool
 
 		err := tx.QueryRow(ctx, insertProductSQL,
-			p.Name, p.Brand, p.StockUnit,
+			p.Name, brandID, unitID,
 			p.Price1, p.Price2, p.PriceCash,
 			p.RawPrice1, p.RawPrice2, p.RawPriceCash,
 			p.PricingBasis, p.CurrentStock, p.StockCounted,
@@ -475,8 +499,9 @@ func main() {
 			// Try fuzzy/relaxed matching if exact match not found
 			var matchedID int
 			err := tx.QueryRow(ctx, `
-				SELECT id FROM products
-				WHERE name ILIKE $1 AND brand ILIKE $2
+				SELECT p.id FROM products p
+				LEFT JOIN brands b ON p.brand_id = b.id
+				WHERE p.name ILIKE $1 AND b.name ILIKE $2
 				LIMIT 1
 			`, "%"+item.Name+"%", "%"+item.Brand+"%").Scan(&matchedID)
 			if err == nil {
@@ -504,15 +529,27 @@ func main() {
 			continue
 		}
 
+		var openingUnitID *int
+		if strings.TrimSpace(item.Unit) != "" {
+			var uid int
+			if err := tx.QueryRow(ctx, `
+				INSERT INTO units (name) VALUES ($1)
+				ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name
+				RETURNING id
+			`, strings.TrimSpace(item.Unit)).Scan(&uid); err == nil {
+				openingUnitID = &uid
+			}
+		}
+
 		// Update product current_stock and mark as counted
 		_, err := tx.Exec(ctx, `
 			UPDATE products SET
 				current_stock = $1,
-				stock_unit = COALESCE(stock_unit, $2),
+				unit_id = COALESCE(unit_id, $2),
 				is_stock_counted = true,
 				updated_at = CURRENT_TIMESTAMP
 			WHERE id = $3
-		`, *item.ParsedQty, item.Unit, prodID)
+		`, *item.ParsedQty, openingUnitID, prodID)
 		if err != nil {
 			log.Fatalf("Failed to update opening stock on product %d: %v", prodID, err)
 		}
