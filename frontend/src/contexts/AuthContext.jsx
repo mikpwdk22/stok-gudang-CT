@@ -10,7 +10,7 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => localStorage.getItem('ctstock_token'))
   const [loading, setLoading] = useState(true) // true while we verify token on refresh
 
-  // On first mount (or token change): if a token exists, verify it with GET /api/auth/me
+  // On first mount: if a token exists, verify it with GET /api/auth/me
   useEffect(() => {
     if (!token) {
       setLoading(false)
