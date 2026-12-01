@@ -207,16 +207,18 @@ func (r *ProductRepository) Update(ctx context.Context, p *models.Product) error
 			raw_price_2 = $8,
 			raw_price_cash = $9,
 			pricing_basis = $10,
-			min_stock_alert = $11,
-			is_active = $12,
+			current_stock = $11,
+			is_stock_counted = $12,
+			min_stock_alert = $13,
+			is_active = $14,
 			updated_at = CURRENT_TIMESTAMP
-		WHERE id = $13
+		WHERE id = $15
 	`
 	cmdTag, err := r.pool.Exec(ctx, query,
 		p.Name, p.Brand, p.StockUnit,
 		p.Price1, p.Price2, p.PriceCash,
 		p.RawPrice1, p.RawPrice2, p.RawPriceCash,
-		p.PricingBasis, p.MinStockAlert, p.IsActive,
+		p.PricingBasis, p.CurrentStock, p.IsStockCounted, p.MinStockAlert, p.IsActive,
 		p.ID,
 	)
 	if err != nil {
@@ -240,4 +242,3 @@ func (r *ProductRepository) Delete(ctx context.Context, id int) error {
 	}
 	return nil
 }
-
