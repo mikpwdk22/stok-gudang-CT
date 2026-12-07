@@ -19,7 +19,6 @@ export default function ProductsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  // Modal state
   const [modalOpen, setModalOpen] = useState(false)
   const [editingProduct, setEditingProduct] = useState(null)
   const [reconcileProduct, setReconcileProduct] = useState(null)
@@ -83,33 +82,61 @@ export default function ProductsPage() {
     }
   }
 
-  const currentPage = Math.floor(offset / PAGE_SIZE) + 1
-  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE))
   const hasPrev = offset > 0
   const hasNext = offset + PAGE_SIZE < totalCount
+  const startItem = totalCount === 0 ? 0 : offset + 1
+  const endItem = Math.min(offset + PAGE_SIZE, totalCount)
 
   return (
     <div className="space-y-6">
-      {/* Top Controls: Search, Brand Filter, Add Button */}
-      <div className="bg-white rounded-xl border-2 border-gray-300 p-5 flex flex-col lg:flex-row gap-4 items-stretch lg:items-end justify-between">
-        <div className="flex flex-col sm:flex-row gap-4 flex-1">
-          <div className="flex-1">
-            <label htmlFor="search-product" className="block text-base font-bold text-gray-800 mb-1.5">
-              Cari Barang
+      {/* Header Row */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#1d5fa7]">
+            CTSTOCK / WAREHOUSE
+          </p>
+          <h2 className="text-2xl font-bold text-slate-900 mt-1">Daftar Barang</h2>
+          <p className="text-sm text-slate-500 mt-0.5">
+            Cari barang, cek harga, dan hitung stok gudang.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleAdd}
+          className="px-5 py-2.5 rounded-lg bg-[#1d5fa7] hover:bg-[#174d8a] text-white text-sm font-semibold shrink-0 transition-colors"
+        >
+          + Tambah Barang
+        </button>
+      </div>
+
+      {error && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm font-medium text-amber-800">
+          {error}
+        </div>
+      )}
+
+      {/* Main Card: Search + Table + Pagination */}
+      <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+        {/* Search & Brand Filter */}
+        <div className="p-5 border-b border-slate-100 grid grid-cols-1 sm:grid-cols-12 gap-4 items-end">
+          <div className="sm:col-span-6">
+            <label htmlFor="search-product" className="block text-xs font-semibold text-slate-600 mb-1.5">
+              Cari nama atau merk
             </label>
             <input
               id="search-product"
               type="text"
               value={search}
               onChange={handleSearchChange}
-              placeholder="Ketik nama barang atau merk..."
-              className="w-full px-4 py-3 rounded-lg border-2 border-gray-400 text-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:border-blue-600"
+              placeholder="Cari barang..."
+              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#1d5fa7]"
             />
           </div>
 
-          <div className="sm:w-64">
-            <label htmlFor="filter-brand" className="block text-base font-bold text-gray-800 mb-1.5">
-              Filter Merk
+          <div className="sm:col-span-4">
+            <label htmlFor="filter-brand" className="block text-xs font-semibold text-slate-600 mb-1.5">
+              Filter merk
             </label>
             <input
               id="filter-brand"
@@ -117,101 +144,94 @@ export default function ProductsPage() {
               value={brand}
               onChange={handleBrandChange}
               placeholder="Semua merk"
-              className="w-full px-4 py-3 rounded-lg border-2 border-gray-400 text-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:border-blue-600"
+              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#1d5fa7]"
             />
+          </div>
+
+          <div className="sm:col-span-2">
+            <button
+              type="button"
+              onClick={fetchProducts}
+              className="w-full py-2.5 px-4 rounded-lg bg-[#1d5fa7] hover:bg-[#174d8a] text-white text-sm font-semibold transition-colors"
+            >
+              Cari
+            </button>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={handleAdd}
-          className="px-6 py-3.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-lg font-bold shrink-0"
-        >
-          + Tambah Barang
-        </button>
-      </div>
-
-      {/* Error */}
-      {error && (
-        <div className="bg-red-100 border-2 border-red-400 rounded-xl px-5 py-4">
-          <p className="text-red-800 text-base font-bold">{error}</p>
-        </div>
-      )}
-
-      {/* Table */}
-      <div className="bg-white rounded-xl border-2 border-gray-300 overflow-hidden">
+        {/* Table */}
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-gray-100 border-b-2 border-gray-300 text-gray-800 text-base font-bold">
-                <th className="px-5 py-4">Nama Barang</th>
-                <th className="px-4 py-4">Merk</th>
-                <th className="px-4 py-4">Satuan</th>
-                <th className="px-4 py-4">Harga 1</th>
-                <th className="px-4 py-4">Harga 2</th>
-                <th className="px-4 py-4">Cash</th>
-                <th className="px-4 py-4">Stok</th>
-                <th className="px-5 py-4 text-right">Aksi</th>
+              <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 text-xs font-semibold">
+                <th className="px-5 py-3">Nama Barang</th>
+                <th className="px-4 py-3">Merk</th>
+                <th className="px-4 py-3">Satuan</th>
+                <th className="px-4 py-3">Harga 1</th>
+                <th className="px-4 py-3">Harga 2</th>
+                <th className="px-4 py-3">Cash</th>
+                <th className="px-4 py-3">Stok</th>
+                <th className="px-5 py-3 text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200 text-base">
+            <tbody className="divide-y divide-slate-100 text-sm">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="px-6 py-12 text-center text-lg text-gray-500 font-medium">
+                  <td colSpan={8} className="px-5 py-10 text-center text-slate-400">
                     Memuat daftar barang...
                   </td>
                 </tr>
               ) : products.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-6 py-12 text-center text-lg text-gray-500 font-medium">
-                    Tidak ada barang yang cocok.
+                  <td colSpan={8} className="px-5 py-10 text-center text-slate-400">
+                    Tidak ada barang untuk ditampilkan.
                   </td>
                 </tr>
               ) : (
                 products.map((p) => (
-                  <tr key={p.id} className="hover:bg-blue-50/40">
-                    <td className="px-5 py-4 font-bold text-gray-900">{p.name}</td>
-                    <td className="px-4 py-4 text-gray-700">{p.brand || '—'}</td>
-                    <td className="px-4 py-4 text-gray-700">{p.stock_unit || '—'}</td>
-                    <td className="px-4 py-4 font-semibold text-gray-900 whitespace-nowrap">
+                  <tr key={p.id} className="hover:bg-slate-50/70">
+                    <td className="px-5 py-3.5 font-semibold text-slate-900">{p.name}</td>
+                    <td className="px-4 py-3.5 text-slate-600">{p.brand || '—'}</td>
+                    <td className="px-4 py-3.5 text-slate-600">{p.stock_unit || '—'}</td>
+                    <td className="px-4 py-3.5 font-medium text-slate-900 whitespace-nowrap">
                       {formatRupiah(p.price_1)}
                     </td>
-                    <td className="px-4 py-4 text-gray-700 whitespace-nowrap">
+                    <td className="px-4 py-3.5 text-slate-600 whitespace-nowrap">
                       {formatRupiah(p.price_2)}
                     </td>
-                    <td className="px-4 py-4 text-gray-700 whitespace-nowrap">
+                    <td className="px-4 py-3.5 text-slate-600 whitespace-nowrap">
                       {formatRupiah(p.price_cash)}
                     </td>
-                    <td className="px-4 py-4 whitespace-nowrap">
+                    <td className="px-4 py-3.5 whitespace-nowrap">
                       {!p.is_stock_counted ? (
-                        <span className="inline-block px-3 py-1 rounded-md bg-gray-200 text-gray-700 text-sm font-bold">
+                        <span className="inline-block px-2.5 py-0.5 rounded bg-slate-100 text-slate-600 text-xs font-medium">
                           Belum dihitung
                         </span>
                       ) : (
-                        <span className="font-bold text-gray-900 text-lg">
+                        <span className="font-semibold text-slate-900">
                           {p.current_stock ?? 0}
                         </span>
                       )}
                     </td>
-                    <td className="px-5 py-4 text-right whitespace-nowrap space-x-2">
+                    <td className="px-5 py-3.5 text-right whitespace-nowrap space-x-1.5">
                       <button
                         type="button"
                         onClick={() => setReconcileProduct(p)}
-                        className="px-4 py-2 rounded-lg border-2 border-amber-500 text-amber-800 text-sm font-bold hover:bg-amber-50"
+                        className="px-2.5 py-1 rounded border border-amber-300 text-amber-700 text-xs font-semibold hover:bg-amber-50"
                       >
                         Opname
                       </button>
                       <button
                         type="button"
                         onClick={() => handleEdit(p)}
-                        className="px-4 py-2 rounded-lg border-2 border-blue-600 text-blue-700 text-sm font-bold hover:bg-blue-50"
+                        className="px-2.5 py-1 rounded border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100"
                       >
                         Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDelete(p)}
-                        className="px-4 py-2 rounded-lg border-2 border-red-400 text-red-700 text-sm font-bold hover:bg-red-50"
+                        className="px-2.5 py-1 rounded border border-red-200 text-red-600 text-xs font-semibold hover:bg-red-50"
                       >
                         Hapus
                       </button>
@@ -224,17 +244,16 @@ export default function ProductsPage() {
         </div>
 
         {/* Pagination */}
-        <div className="px-6 py-4 bg-gray-50 border-t-2 border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-base font-medium text-gray-700">
-            Menampilkan halaman <span className="font-bold">{currentPage}</span> dari{' '}
-            <span className="font-bold">{totalPages}</span> ({totalCount.toLocaleString('id-ID')} barang)
-          </p>
-          <div className="flex items-center gap-3">
+        <div className="px-5 py-3.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+          <span>
+            Menampilkan {startItem}–{endItem} dari {totalCount.toLocaleString('id-ID')}
+          </span>
+          <div className="flex items-center gap-2">
             <button
               type="button"
               disabled={!hasPrev}
               onClick={() => setOffset((prev) => Math.max(0, prev - PAGE_SIZE))}
-              className="px-5 py-3 rounded-lg border-2 border-gray-400 bg-white text-base font-bold text-gray-800 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="px-3.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               Sebelumnya
             </button>
@@ -242,7 +261,7 @@ export default function ProductsPage() {
               type="button"
               disabled={!hasNext}
               onClick={() => setOffset((prev) => prev + PAGE_SIZE)}
-              className="px-5 py-3 rounded-lg border-2 border-gray-400 bg-white text-base font-bold text-gray-800 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="px-3.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               Berikutnya
             </button>
