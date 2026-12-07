@@ -69,10 +69,12 @@ func (r *DashboardRepository) GetOverview(ctx context.Context) (*models.Dashboar
 
 	// 3. Top 15 Low Stock Products
 	lowStockSQL := `
-		SELECT id, name, brand, stock_unit, current_stock, min_stock_alert
-		FROM products
-		WHERE is_active = true AND is_stock_counted = true AND current_stock <= min_stock_alert
-		ORDER BY current_stock ASC, name ASC
+		SELECT p.id, p.name, b.name, u.name, p.current_stock, p.min_stock_alert
+		FROM products p
+		LEFT JOIN brands b ON p.brand_id = b.id
+		LEFT JOIN units u ON p.unit_id = u.id
+		WHERE p.is_active = true AND p.is_stock_counted = true AND p.current_stock <= p.min_stock_alert
+		ORDER BY p.current_stock ASC, p.name ASC
 		LIMIT 15
 	`
 	lowRows, err := r.pool.Query(ctx, lowStockSQL)
@@ -123,9 +125,10 @@ func (r *DashboardRepository) GetOverview(ctx context.Context) (*models.Dashboar
 	// Populate items for recent transactions
 	if len(txIDs) > 0 {
 		itemsSQL := `
-			SELECT sti.id, sti.transaction_id, sti.product_id, p.name, p.brand, sti.quantity, sti.unit_snapshot, sti.created_at
+			SELECT sti.id, sti.transaction_id, sti.product_id, p.name, b.name, sti.quantity, sti.unit_snapshot, sti.created_at
 			FROM stock_transaction_items sti
 			JOIN products p ON sti.product_id = p.id
+			LEFT JOIN brands b ON p.brand_id = b.id
 			WHERE sti.transaction_id = ANY($1)
 			ORDER BY sti.id ASC
 		`

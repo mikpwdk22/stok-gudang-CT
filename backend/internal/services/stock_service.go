@@ -61,10 +61,11 @@ func (s *StockService) StockIn(ctx context.Context, userID int, req models.Stock
 
 		// Lock product row
 		lockSQL := `
-			SELECT name, stock_unit, current_stock, is_stock_counted
-			FROM products
-			WHERE id = $1 AND is_active = true
-			FOR UPDATE
+			SELECT p.name, u.name, p.current_stock, p.is_stock_counted
+			FROM products p
+			LEFT JOIN units u ON p.unit_id = u.id
+			WHERE p.id = $1 AND p.is_active = true
+			FOR UPDATE OF p
 		`
 		err := tx.QueryRow(ctx, lockSQL, item.ProductID).Scan(&prodName, &stockUnit, &currentStock, &isCounted)
 		if err != nil {
@@ -86,16 +87,29 @@ func (s *StockService) StockIn(ctx context.Context, userID int, req models.Stock
 			newStock = *currentStock + item.Quantity
 		}
 
+		// Resolve unit_id if product has no unit yet
+		var resolvedUnitID *int
+		if stockUnit == nil && unitSnapshot != "" {
+			var uid int
+			if err := tx.QueryRow(ctx, `
+				INSERT INTO units (name) VALUES ($1)
+				ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name
+				RETURNING id
+			`, unitSnapshot).Scan(&uid); err == nil {
+				resolvedUnitID = &uid
+			}
+		}
+
 		// Update product
 		updateSQL := `
 			UPDATE products SET
 				current_stock = $1,
 				is_stock_counted = true,
-				stock_unit = COALESCE(stock_unit, $2),
+				unit_id = COALESCE(unit_id, $2),
 				updated_at = CURRENT_TIMESTAMP
 			WHERE id = $3
 		`
-		_, err = tx.Exec(ctx, updateSQL, newStock, unitSnapshot, item.ProductID)
+		_, err = tx.Exec(ctx, updateSQL, newStock, resolvedUnitID, item.ProductID)
 		if err != nil {
 			return nil, fmt.Errorf("failed to update stock for product '%s': %w", prodName, err)
 		}
@@ -176,10 +190,11 @@ func (s *StockService) StockOut(ctx context.Context, userID int, req models.Stoc
 
 		// Lock product row to prevent race conditions
 		lockSQL := `
-			SELECT name, stock_unit, current_stock, is_stock_counted
-			FROM products
-			WHERE id = $1 AND is_active = true
-			FOR UPDATE
+			SELECT p.name, u.name, p.current_stock, p.is_stock_counted
+			FROM products p
+			LEFT JOIN units u ON p.unit_id = u.id
+			WHERE p.id = $1 AND p.is_active = true
+			FOR UPDATE OF p
 		`
 		err := tx.QueryRow(ctx, lockSQL, item.ProductID).Scan(&prodName, &stockUnit, &currentStock, &isCounted)
 		if err != nil {

@@ -39,10 +39,12 @@ func (r *ReconciliationRepository) ReconcileStock(ctx context.Context, userID in
 	var isCounted bool
 
 	lockSQL := `
-		SELECT name, brand, stock_unit, current_stock, is_stock_counted
-		FROM products
-		WHERE id = $1 AND is_active = true
-		FOR UPDATE
+		SELECT p.name, b.name, u.name, p.current_stock, p.is_stock_counted
+		FROM products p
+		LEFT JOIN brands b ON p.brand_id = b.id
+		LEFT JOIN units u ON p.unit_id = u.id
+		WHERE p.id = $1 AND p.is_active = true
+		FOR UPDATE OF p
 	`
 	err = tx.QueryRow(ctx, lockSQL, req.ProductID).Scan(&prodName, &prodBrand, &stockUnit, &systemStock, &isCounted)
 	if err != nil {
@@ -198,12 +200,14 @@ func (r *ReconciliationRepository) List(ctx context.Context, filter models.Recon
 	}
 
 	query := fmt.Sprintf(`
-		SELECT sr.id, sr.product_id, p.name, p.brand, p.stock_unit,
-		       sr.user_id, u.full_name, sr.system_stock, sr.physical_stock,
+		SELECT sr.id, sr.product_id, p.name, b.name, u.name,
+		       sr.user_id, u2.full_name, sr.system_stock, sr.physical_stock,
 		       sr.difference, sr.reason, sr.transaction_id, sr.reconciled_at
 		FROM stock_reconciliations sr
 		JOIN products p ON sr.product_id = p.id
-		JOIN users u ON sr.user_id = u.id
+		LEFT JOIN brands b ON p.brand_id = b.id
+		LEFT JOIN units u ON p.unit_id = u.id
+		JOIN users u2 ON sr.user_id = u2.id
 		%s
 		ORDER BY sr.reconciled_at DESC, sr.id DESC
 		LIMIT $%d OFFSET $%d
