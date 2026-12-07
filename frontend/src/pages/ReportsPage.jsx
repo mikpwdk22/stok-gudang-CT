@@ -71,41 +71,46 @@ export default function ReportsPage() {
 
   return (
     <div className="space-y-6">
-      {/* ── Export to Excel Card ───────────────────────────────────────────── */}
-      <div className="bg-white rounded-xl border-2 border-gray-300 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Page Header */}
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#1d5fa7]">
+          CTSTOCK / WAREHOUSE
+        </p>
+        <h2 className="text-2xl font-bold text-slate-900 mt-1">Laporan</h2>
+        <p className="text-sm text-slate-500 mt-0.5">
+          Unduh laporan stok Excel dan lihat riwayat stock opname.
+        </p>
+      </div>
+
+      {/* Export to Excel Card */}
+      <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-gray-900">Laporan Stok Gudang (Excel)</h2>
-          <p className="text-base text-gray-600 mt-1">
-            Unduh semua data barang, harga, dan stok terbaru ke file Excel (.xlsx).
+          <h3 className="text-base font-bold text-slate-900">Laporan Stok Excel</h3>
+          <p className="text-sm text-slate-500 mt-0.5">
+            Unduh data stok terbaru dan riwayat hitung ke file Excel (.xlsx).
           </p>
         </div>
         <button
           type="button"
           onClick={handleExportExcel}
           disabled={exporting}
-          className="px-7 py-4 rounded-xl bg-green-700 hover:bg-green-800 disabled:bg-green-400 text-white text-lg font-bold shrink-0"
+          className="px-5 py-2.5 rounded-lg bg-[#157347] hover:bg-[#115c39] disabled:opacity-50 text-white text-sm font-semibold shrink-0 transition-colors"
         >
           {exporting ? 'Mengunduh...' : 'Download Laporan Excel'}
         </button>
       </div>
 
-      {/* Error */}
       {error && (
-        <div className="bg-red-100 border-2 border-red-400 rounded-xl px-5 py-4">
-          <p className="text-red-800 text-base font-bold">{error}</p>
+        <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm font-medium text-amber-800">
+          {error}
         </div>
       )}
 
-      {/* ── Stock Opname Audit History ─────────────────────────────────────── */}
-      <div className="bg-white rounded-xl border-2 border-gray-300 overflow-hidden">
-        <div className="px-6 py-4 border-b-2 border-gray-200 flex items-center justify-between">
-          <div>
-            <h2 className="text-lg font-bold text-gray-900">Riwayat Stock Opname</h2>
-            <p className="text-sm text-gray-500">
-              Catatan penyesuaian stok fisik (untuk melakukan opname, klik tombol Opname di Daftar Barang).
-            </p>
-          </div>
-          <span className="text-sm font-semibold text-gray-500 shrink-0">
+      {/* Stock Opname Audit History */}
+      <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+          <h3 className="text-base font-bold text-slate-900">Riwayat Stock Opname</h3>
+          <span className="text-xs font-medium text-slate-400">
             {reconciliations.length} catatan
           </span>
         </div>
@@ -113,26 +118,26 @@ export default function ReportsPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-gray-100 border-b-2 border-gray-300 text-gray-800 text-sm font-bold uppercase">
-                <th className="px-5 py-4">Tanggal</th>
-                <th className="px-4 py-4">Nama Barang</th>
-                <th className="px-4 py-4">Stok Sistem</th>
-                <th className="px-4 py-4">Stok Fisik</th>
-                <th className="px-4 py-4">Selisih</th>
-                <th className="px-4 py-4">Alasan</th>
-                <th className="px-5 py-4">Oleh</th>
+              <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 text-xs font-semibold uppercase">
+                <th className="px-5 py-3">Tanggal</th>
+                <th className="px-4 py-3">Nama Barang</th>
+                <th className="px-4 py-3">Stok Sistem</th>
+                <th className="px-4 py-3">Stok Fisik</th>
+                <th className="px-4 py-3">Selisih</th>
+                <th className="px-4 py-3">Alasan</th>
+                <th className="px-5 py-3">Oleh</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200 text-base">
+            <tbody className="divide-y divide-slate-100 text-sm">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-12 text-center text-lg text-gray-500 font-medium">
+                  <td colSpan={7} className="px-5 py-10 text-center text-slate-400">
                     Memuat riwayat stock opname...
                   </td>
                 </tr>
               ) : reconciliations.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-12 text-center text-lg text-gray-500 font-medium">
+                  <td colSpan={7} className="px-5 py-10 text-center text-slate-400">
                     Belum ada catatan stock opname.
                   </td>
                 </tr>
@@ -140,28 +145,28 @@ export default function ReportsPage() {
                 reconciliations.map((rec) => {
                   const diff = rec.difference ?? ((rec.physical_stock ?? 0) - (rec.system_stock ?? 0))
                   return (
-                    <tr key={rec.id} className="hover:bg-gray-50">
-                      <td className="px-5 py-4 text-gray-700 whitespace-nowrap">
+                    <tr key={rec.id} className="hover:bg-slate-50/70">
+                      <td className="px-5 py-3.5 text-slate-600 whitespace-nowrap">
                         {formatDateTime(rec.reconciled_at || rec.created_at)}
                       </td>
-                      <td className="px-4 py-4 font-bold text-gray-900">
+                      <td className="px-4 py-3.5 font-semibold text-slate-900">
                         {rec.product_name || `Produk #${rec.product_id}`}
                       </td>
-                      <td className="px-4 py-4 text-gray-700">
+                      <td className="px-4 py-3.5 text-slate-600">
                         {rec.system_stock ?? '—'}
                       </td>
-                      <td className="px-4 py-4 font-bold text-gray-900">
+                      <td className="px-4 py-3.5 font-semibold text-slate-900">
                         {rec.physical_stock ?? '—'}
                       </td>
-                      <td className={`px-4 py-4 font-bold whitespace-nowrap ${
-                        diff > 0 ? 'text-green-700' : diff < 0 ? 'text-red-700' : 'text-gray-700'
+                      <td className={`px-4 py-3.5 font-semibold whitespace-nowrap ${
+                        diff > 0 ? 'text-emerald-700' : diff < 0 ? 'text-red-600' : 'text-slate-600'
                       }`}>
                         {diff > 0 ? `+${diff}` : diff}
                       </td>
-                      <td className="px-4 py-4 text-gray-700">
+                      <td className="px-4 py-3.5 text-slate-600">
                         {rec.reason || '—'}
                       </td>
-                      <td className="px-5 py-4 font-semibold text-gray-800 whitespace-nowrap">
+                      <td className="px-5 py-3.5 font-medium text-slate-800 whitespace-nowrap">
                         {rec.user_full_name || '—'}
                       </td>
                     </tr>
