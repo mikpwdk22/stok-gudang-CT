@@ -24,7 +24,7 @@ function toNullableString(val) {
   return trimmed === '' ? null : trimmed
 }
 
-export default function ProductModal({ isOpen, onClose, product, onSaved }) {
+export default function ProductModal({ isOpen, onClose, product, onSaved, hideStockFields = false }) {
   const isEdit = Boolean(product)
   const [form, setForm] = useState(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
@@ -75,20 +75,25 @@ export default function ProductModal({ isOpen, onClose, product, onSaved }) {
       price_1: toNullableFloat(form.price_1),
       price_2: toNullableFloat(form.price_2),
       price_cash: toNullableFloat(form.price_cash),
-      current_stock: form.is_stock_counted ? toNullableFloat(form.current_stock) : null,
-      is_stock_counted: form.is_stock_counted,
+      current_stock: hideStockFields
+        ? 0
+        : form.is_stock_counted
+        ? toNullableFloat(form.current_stock)
+        : null,
+      is_stock_counted: hideStockFields ? true : form.is_stock_counted,
       min_stock_alert: Number(form.min_stock_alert) || 0,
       is_active: true,
     }
 
     setSaving(true)
     try {
+      let res
       if (isEdit) {
-        await apiClient.put(`/api/products/${product.id}`, payload)
+        res = await apiClient.put(`/api/products/${product.id}`, payload)
       } else {
-        await apiClient.post('/api/products', payload)
+        res = await apiClient.post('/api/products', payload)
       }
-      onSaved()
+      onSaved(res.data)
       onClose()
     } catch (err) {
       setError(err.response?.data?.error || 'Gagal menyimpan barang. Coba lagi.')
@@ -217,6 +222,7 @@ export default function ProductModal({ isOpen, onClose, product, onSaved }) {
           </div>
 
           {/* Stok */}
+          {!hideStockFields && (
           <div className="bg-gray-50 border-2 border-gray-200 rounded-lg p-4 space-y-3">
             <label className="flex items-center gap-3 cursor-pointer">
               <input
@@ -267,6 +273,7 @@ export default function ProductModal({ isOpen, onClose, product, onSaved }) {
               </div>
             )}
           </div>
+          )}
 
           {error && (
             <div className="bg-red-100 border-2 border-red-400 rounded-lg px-4 py-3">
