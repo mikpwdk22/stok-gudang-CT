@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import apiClient from '../api/client'
 import ProductModal from '../components/ProductModal'
+import ReconcileModal from '../components/ReconcileModal'
 
 const PAGE_SIZE = 50
 
@@ -21,6 +22,7 @@ export default function ProductsPage() {
   // Modal state
   const [modalOpen, setModalOpen] = useState(false)
   const [editingProduct, setEditingProduct] = useState(null)
+  const [reconcileProduct, setReconcileProduct] = useState(null)
 
   const fetchProducts = useCallback(async () => {
     setLoading(true)
@@ -194,6 +196,13 @@ export default function ProductsPage() {
                     <td className="px-5 py-4 text-right whitespace-nowrap space-x-2">
                       <button
                         type="button"
+                        onClick={() => setReconcileProduct(p)}
+                        className="px-4 py-2 rounded-lg border-2 border-amber-500 text-amber-800 text-sm font-bold hover:bg-amber-50"
+                      >
+                        Opname
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => handleEdit(p)}
                         className="px-4 py-2 rounded-lg border-2 border-blue-600 text-blue-700 text-sm font-bold hover:bg-blue-50"
                       >
@@ -246,6 +255,14 @@ export default function ProductsPage() {
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
         product={editingProduct}
+        onSaved={fetchProducts}
+      />
+
+      {/* Stock Opname Modal */}
+      <ReconcileModal
+        isOpen={Boolean(reconcileProduct)}
+        onClose={() => setReconcileProduct(null)}
+        product={reconcileProduct}
         onSaved={fetchProducts}
       />
     </div>
