@@ -129,9 +129,10 @@ func (r *TransactionRepository) List(ctx context.Context, filter models.Transact
 	// Fetch items for all retrieved transactions in a single batch
 	if len(txIDs) > 0 {
 		itemsQuery := `
-			SELECT sti.id, sti.transaction_id, sti.product_id, p.name, p.brand, sti.quantity, sti.unit_snapshot, sti.created_at
+			SELECT sti.id, sti.transaction_id, sti.product_id, p.name, b.name, sti.quantity, sti.unit_snapshot, sti.created_at
 			FROM stock_transaction_items sti
 			JOIN products p ON sti.product_id = p.id
+			LEFT JOIN brands b ON p.brand_id = b.id
 			WHERE sti.transaction_id = ANY($1)
 			ORDER BY sti.id ASC
 		`
@@ -192,9 +193,10 @@ func (r *TransactionRepository) GetByID(ctx context.Context, id int) (*models.Tr
 
 	// Fetch items
 	itemsQuery := `
-		SELECT sti.id, sti.transaction_id, sti.product_id, p.name, p.brand, sti.quantity, sti.unit_snapshot, sti.created_at
+		SELECT sti.id, sti.transaction_id, sti.product_id, p.name, b.name, sti.quantity, sti.unit_snapshot, sti.created_at
 		FROM stock_transaction_items sti
 		JOIN products p ON sti.product_id = p.id
+		LEFT JOIN brands b ON p.brand_id = b.id
 		WHERE sti.transaction_id = $1
 		ORDER BY sti.id ASC
 	`
